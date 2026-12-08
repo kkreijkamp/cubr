@@ -149,9 +149,9 @@ export async function requestRaw<T>(
   method: string,
   path: string,
   body?: unknown,
-  opts: { signal?: AbortSignal; timeoutMs?: number } = {},
+  opts: { signal?: AbortSignal; timeoutMs?: number; headers?: Record<string, string> } = {},
 ): Promise<RawResponse<T>> {
-  const headers: Record<string, string> = { 'X-Timezone': timeZone };
+  const headers: Record<string, string> = { ...opts.headers, 'X-Timezone': timeZone };
   const raw = body instanceof Blob;
   if (raw) headers['content-type'] = body.type || 'application/octet-stream';
   else if (body !== undefined) headers['content-type'] = 'application/json';
@@ -203,7 +203,12 @@ export async function requestRaw<T>(
   return { data: json as T, status: res.status, headers: res.headers, ms };
 }
 
-export async function request<T>(method: string, path: string, body?: unknown, opts?: { signal?: AbortSignal; timeoutMs?: number }): Promise<T> {
+export async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  opts?: { signal?: AbortSignal; timeoutMs?: number; headers?: Record<string, string> },
+): Promise<T> {
   return (await requestRaw<T>(method, path, body, opts)).data;
 }
 

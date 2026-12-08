@@ -52,6 +52,10 @@ const STATIC_ROUTES = new Set([
   '/confirm-email',
   '/terms',
   '/privacy',
+  '/admin',
+  '/admin/traffic',
+  '/admin/accounts',
+  '/admin/log',
 ]);
 
 /** A path as its route's pattern: the page type, never a username or room id. Anything else is "(other)". */

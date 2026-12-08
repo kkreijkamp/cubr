@@ -1,5 +1,6 @@
 #!/bin/bash
-# Moderation on cubr.dev (docs/SPEC.md "Moderation", decided 2026-11-26). Each command is one call to a
+# Moderation on cubr.dev (docs/SPEC.md "Moderation", decided 2026-11-26); the backoffice (/admin) does the
+# same from a browser. Each command is one call to a
 # service's /internal/moderation route, made from inside that service's container on the VM with the
 # container's own internal token, over IAP SSH like deploy.sh (internal-call.sh). /internal is never
 # routed publicly.
@@ -12,6 +13,7 @@
 #   deploy/vps/moderate.sh remove-picture <username>
 #   deploy/vps/moderate.sh clear-chat <room-id>             a race room's chat, for everyone in it too
 #   deploy/vps/moderate.sh log [n]                          the last n (50) actions, newest first: kept 2 years
+#   deploy/vps/moderate.sh reset-admin-2fa <username>       the backoffice's authenticator app (a lost phone)
 #
 # --local first runs it on the local docker compose stack instead. Settings (env): CUBR_VM (cubr-1),
 # CUBR_ZONE (australia-southeast1-a), CUBR_GCLOUD_CONFIG (cubr).
@@ -24,7 +26,7 @@ if [ "${1:-}" = "--local" ]; then LOCAL=1; shift; fi
 cd "$HERE/../.."
 
 usage() {
-  sed -n '7,14p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '8,16p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -48,6 +50,7 @@ case "$cmd" in
     ;;
   clear-profile) call auth POST "$users/$user/clear-profile" | show ;;
   remove-picture) call auth POST "$users/$user/remove-picture" | show ;;
+  reset-admin-2fa) call auth POST "$users/$user/reset-admin-two-factor" | show ;;
   clear-chat)
     call race POST "/internal/moderation/rooms/$user/clear-chat"
     # the race service keeps no records: the moderation log is auth's

@@ -107,6 +107,8 @@ services:
       <<: *service-env
       PUBLIC_URL: http://localhost:8080   # links in emails; no RESEND_API_KEY here -> emails are logged
       KOFI_VERIFICATION_TOKEN: dev-kofi-token   # local only: test the webhook with this token
+      # the backoffice (/admin): account ids, from .env (empty = nobody; services/auth/src/admin/access.ts)
+      ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
     build: { context: ., dockerfile: services/auth/Dockerfile, args: *build-args }
 
   scramble:

@@ -17,6 +17,7 @@ import {
   SwatchIcon,
   TrophyIcon,
   UserIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import { useRegisterCommands, type Command } from '../lib/commands';
 import { useAuth } from '../lib/auth';
@@ -244,6 +245,8 @@ export function GlobalCommands() {
       const auth: Command[] = user
         ? [
             { id: 'go-account', label: 'Go to account', icon: <UserIcon />, run: go('/account') },
+            // an admin only (the server's list; lib/types PrivateUser.admin)
+            ...(user.admin ? [{ id: 'go-admin', label: 'Go to backoffice', icon: <ShieldCheckIcon />, keywords: ['admin'], run: go('/admin') }] : []),
             { id: 'logout', label: 'Log out', icon: <ArrowRightStartOnRectangleIcon />, run: () => void logout() },
           ]
         : [{ id: 'login', label: 'Log in / register', icon: <ArrowRightEndOnRectangleIcon />, run: go('/login') }];

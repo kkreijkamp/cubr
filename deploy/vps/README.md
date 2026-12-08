@@ -295,6 +295,32 @@ hello@cubr.dev" when signing in. Every action goes into the moderation log, kept
    online-safety self-assessment (`A4/cubr-online-safety-self-assessment-2026-11-26.md`); if the risk
    goes up, tell eSafety.
 
+## The backoffice (/admin)
+
+Traffic, solves and accounts at a glance, and the moderation actions above from a browser (plus signing
+an account out everywhere and removing a solve), at `https://cubr.dev/admin`. Only for the account ids in
+`ADMIN_USER_IDS` in `/opt/cubr/.env`; to everyone else it doesn't exist (404). How it's locked:
+docs/SPEC.md "The backoffice".
+
+- **Turn it on:** find the account's id (`$C exec -T postgres psql -U cubr -d cubr -tAc "select id from
+  auth.users where username = 'gorr027'"`), add `ADMIN_USER_IDS=<id>` to `/opt/cubr/.env` (several:
+  commas), and recreate auth (`$C up -d auth`). The account page then shows "backoffice", and so does the
+  palette.
+- **The first time:** it asks for the password (an account without one sets it on the account page),
+  then shows a setup key for an authenticator app, then asks for the app's first code. Afterwards: the
+  password and a code each time; a session lasts 15 idle minutes, 2 hours at most, and ends with the tab.
+- **A lost phone:** `deploy/vps/moderate.sh reset-admin-2fa <username>`; the next opening sets up a new app.
+- **Something odd:** each opening and each two-factor setup emails the admin, and so does the fifth wrong
+  password or code in 15 minutes (it then refuses for 15 minutes). The log (`/admin/log`, or
+  `moderate.sh log`) has every opening, failure and action with its address. If it wasn't you: change the
+  password (it ends the backoffice session too) and take the id out of `ADMIN_USER_IDS`.
+- **Traffic** comes from Cloudflare's analytics and needs, in `/opt/cubr/.env`, an API token that can
+  only read analytics (`CLOUDFLARE_ANALYTICS_TOKEN`: permissions Zone > Analytics > Read for cubr.dev and
+  Account > Account Analytics > Read), with `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_ACCOUNT_ID` and
+  `CLOUDFLARE_WEB_ANALYTICS_SITE` (Web Analytics' site tag, not the beacon token). Without them the
+  traffic tab says it isn't set up; the rest works.
+- **Locally:** put `ADMIN_USER_IDS=<a local account's id>` in `.env` and `docker compose up -d auth`.
+
 ## Dead letters (events a service couldn't handle)
 
 The services pass events over one Redis stream (docs/SPEC.md section 8). An event a service fails to

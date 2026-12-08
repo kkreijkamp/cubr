@@ -23,6 +23,7 @@ const SsoPage = lazy(() => import('./pages/SsoPage'));
 const TermsPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.PrivacyPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 const s = (el: JSX.Element) => <Suspense fallback={<Loading />}>{el}</Suspense>;
 // a page that always ends up taller than the screen: its loading state holds a screen's height, so the
@@ -56,6 +57,11 @@ const router = createBrowserRouter([
           { path: '/confirm-email', element: s(<ConfirmEmailPage />) },
           { path: '/terms', element: tall(<TermsPage />) },
           { path: '/privacy', element: tall(<PrivacyPage />) },
+          // the backoffice: the not-found page to anyone but an admin (pages/AdminPage.tsx)
+          { path: '/admin', element: tall(<AdminPage />) },
+          { path: '/admin/traffic', element: tall(<AdminPage />) },
+          { path: '/admin/accounts', element: tall(<AdminPage />) },
+          { path: '/admin/log', element: tall(<AdminPage />) },
           { path: '*', element: s(<NotFoundPage />) },
         ],
       },

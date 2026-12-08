@@ -57,6 +57,7 @@ import {
 import { changePasswordSchema, passwordChangedNotice, signInUrl } from '../passwordChange.js';
 import { HOLDS_EMAIL, isReleasedEmail, releaseUnconfirmed } from '../unconfirmed.js';
 import { SUSPENDED_MESSAGE, isSuspended } from '../suspension.js';
+import { parseAdminIds } from '../admin/access.js';
 
 const BCRYPT_COST = 10;
 
@@ -83,6 +84,7 @@ export async function registerAuthRoutes(app: FastifyInstance, { config, pool, r
   }
 
   const mail = loadMailConfig();
+  const adminIds = parseAdminIds(process.env.ADMIN_USER_IDS).ids;
   if (!mail.apiKey) app.log.warn('RESEND_API_KEY is not set: emails (password resets, email confirmations) are logged, not sent');
 
   /**
@@ -559,7 +561,9 @@ export async function registerAuthRoutes(app: FastifyInstance, { config, pool, r
       [userId],
     );
     if (!rows[0]) throw unauthorized('Account no longer exists');
-    return { user: toPrivateUser(rows[0]), settings: rows[0].settings };
+    // an admin (ADMIN_USER_IDS) is told, so the app shows them the way to the backoffice; nobody else
+    const admin = adminIds.has(userId.toLowerCase());
+    return { user: { ...toPrivateUser(rows[0]), ...(admin && { admin: true }) }, settings: rows[0].settings };
   });
 
   // ---- PATCH /api/auth/me ---------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { BaseConfig, Pool, Redis, makeAuth } from '@cubr/common';
+import { registerAdminRoutes } from './admin.js';
 import { registerAuthRoutes } from './auth.js';
 import { registerAvatarRoutes } from './avatars.js';
 import { registerClientErrorRoutes } from './clientErrors.js';
@@ -25,4 +26,5 @@ export async function registerRoutes(app: FastifyInstance, deps: Deps): Promise<
   await registerClientErrorRoutes(app, deps);
   await registerFeedbackRoutes(app, deps);
   await registerModerationRoutes(app, deps);
+  await registerAdminRoutes(app, deps);
 }
