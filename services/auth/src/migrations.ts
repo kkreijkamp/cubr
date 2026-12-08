@@ -159,4 +159,26 @@ export const migrations: Migration[] = [
       CREATE INDEX IF NOT EXISTS moderation_log_at ON auth.moderation_log (at);
     `,
   },
+  {
+    id: '011_backoffice',
+    sql: `
+      -- The backoffice (routes/admin.ts). The log also says who acted: 'moderate.sh' (the VM) or
+      -- 'admin:<username>', and from which address a backoffice request came; its sign-ins and failed
+      -- attempts are logged too. Records from before say nothing: they were all moderate.sh's.
+      ALTER TABLE auth.moderation_log ADD COLUMN IF NOT EXISTS actor text;
+      ALTER TABLE auth.moderation_log ADD COLUMN IF NOT EXISTS ip text;
+      UPDATE auth.moderation_log SET actor = 'moderate.sh' WHERE actor IS NULL;
+      CREATE INDEX IF NOT EXISTS moderation_log_user ON auth.moderation_log (user_id, at);
+      -- an admin's authenticator app (admin/totp.ts): its secret in base32, and the step of the last
+      -- code used, so a code works only once. Removed from the VM only (moderate.sh reset-admin-2fa).
+      CREATE TABLE IF NOT EXISTS auth.admin_two_factor (
+        user_id    uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+        secret     text NOT NULL,
+        last_step  bigint NOT NULL DEFAULT 0,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+      -- the backoffice's account list, newest first, and its search
+      CREATE INDEX IF NOT EXISTS users_created_at ON auth.users (created_at);
+    `,
+  },
 ];

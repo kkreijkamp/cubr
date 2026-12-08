@@ -11,6 +11,7 @@ import {
   PaperAirplaneIcon,
   PencilIcon,
   UserCircleIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import { parseTimerFile, toCsTimerExport, TimerFormatError, type ImportedSession, type TimerImport } from '@cubr/cubestats';
 import { csTimerFileName, downloadFile, eventLabel, friendlyError, plural, skippedNotes } from './util';
@@ -419,6 +420,21 @@ export function AccountSection({ user, onEdit }: { user: PrivateUser; onEdit: ()
             </button>
           </div>
         </div>
+        {user.admin && (
+          <div className="ac-row">
+            <div>
+              <div className="t">
+                <ShieldCheckIcon /> backoffice
+              </div>
+              <div className="d">traffic, solves and accounts. you&apos;re an admin on the server; it asks for your password and a code again.</div>
+            </div>
+            <div className="ac-actions">
+              <button className="btn" onClick={() => void navigate('/admin')}>
+                <ShieldCheckIcon /> open
+              </button>
+            </div>
+          </div>
+        )}
         <div className="ac-row">
           <div>
             <div className="t">

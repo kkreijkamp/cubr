@@ -62,6 +62,14 @@ services:
       APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      # the backoffice (/admin, services/auth/src/routes/admin.ts): the admins' account ids; unset = nobody
+      ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
+      # its traffic panel (services/auth/src/admin/traffic.ts): a Cloudflare API token that can only read
+      # analytics, cubr.dev's zone id, the account id and Web Analytics' site tag; no token = no panel
+      CLOUDFLARE_ANALYTICS_TOKEN: ${CLOUDFLARE_ANALYTICS_TOKEN:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_WEB_ANALYTICS_SITE: ${CLOUDFLARE_WEB_ANALYTICS_SITE:-}
 
   scramble:
     logging: *logging

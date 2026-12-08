@@ -28,6 +28,8 @@ export interface PrivateUser extends PublicUser {
   /** true: the address was never confirmed within its link's 7 days and another account took it, so
    *  this account has none until it adds one (its `email` is a placeholder no mail goes to) */
   emailReleased?: boolean;
+  /** an admin (the server's ADMIN_USER_IDS): the app shows them the way to the backoffice */
+  admin?: true;
 }
 
 /** Sign-in with a provider (services/auth/src/routes/oauth.ts) */

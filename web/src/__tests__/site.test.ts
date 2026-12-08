@@ -365,7 +365,12 @@ describe('security headers', () => {
     const locations = blocks(server.body).blocks.filter((b) => b.head[0] === 'location');
     const api = locations.filter((l) => /^\^?\/api\//.test(l.head[l.head.length - 1]));
     expect(api.length).toBeGreaterThanOrEqual(9);
-    for (const l of api) expect(l.body, l.head.join(' ')).toContain('limit_req zone=api burst=300 nodelay;');
+    // the backoffice has a tighter zone of its own (one person uses it; the auth service limits wrong codes too)
+    expect(http.body).toMatch(/limit_req_zone \$binary_remote_addr zone=admin:\d+m rate=5r\/s;/);
+    for (const l of api) {
+      const expected = l.head.join(' ').includes('/api/admin') ? 'limit_req zone=admin burst=30 nodelay;' : 'limit_req zone=api burst=300 nodelay;';
+      expect(l.body, l.head.join(' ')).toContain(expected);
+    }
     // the race's websocket (one long connection) and the web app's files aren't limited here
     for (const l of locations.filter((x) => /socket|^\/$/.test(x.head[x.head.length - 1]))) expect(l.body).not.toContain('limit_req');
     expect(server.body).toMatch(/error_page 429 @too_many_requests;/);
@@ -445,9 +450,12 @@ describe('for crawlers', () => {
       '/race/abcd1234',
       '/profile/koen_k',
       '/Profile/Koen_K',
+      '/admin',
+      '/admin/accounts?id=x',
+      '/Admin/Log',
     ])
       expect(noindex(p), p).toBe(true);
-    for (const p of ['/', '/daily', '/leaderboards', '/race', '/race/', '/wca', '/about', '/profile', '/loginx', '/terms', '/privacy'])
+    for (const p of ['/', '/daily', '/leaderboards', '/race', '/race/', '/wca', '/about', '/profile', '/loginx', '/terms', '/privacy', '/administrator'])
       expect(noindex(p), p).toBe(false);
   });
 

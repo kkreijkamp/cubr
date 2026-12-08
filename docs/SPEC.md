@@ -708,6 +708,40 @@ name), kept 2 years (the online-safety codes' records, Tier 2, decided 2026-11-2
 a deleted account); `GET /internal/moderation/log?limit=` lists the newest first. The terms name class
 1A and 1B material, and say how to report and that eSafety takes complaints.
 
+**The backoffice** (`/admin`; `services/auth/src/routes/admin.ts`, `admin/access.ts`; 2026-12-08): the same
+actions from a browser, plus a look at traffic, solves and accounts, for the accounts whose **ids** are
+in the auth service's `ADMIN_USER_IDS` (comma-separated; empty = nobody; a username wouldn't do, as
+names change). Four locks, all needed: the id on that list (no request, row or token can add one); a
+valid, unrevoked sign-in token; the account's password and a code from an authenticator app (TOTP,
+RFC 6238, `admin/totp.ts`; set up once with the password and a first code, `auth.admin_two_factor`,
+migration 011; each code works once; removed only from the VM, `moderate.sh reset-admin-2fa`); then a
+backoffice session: 256 random bits, only their SHA-256 in Redis, sent as `X-Admin-Session` (never a
+cookie), tied to the sign-in token's jti (signing out or a password change ends it), 15 idle minutes and
+2 hours at most, kept in the tab's memory. Redis down: refused (503), unlike the rest of auth. To anyone
+else every `/api/admin` route answers 404 exactly as a missing route does, and `/admin` shows the
+not-found page. Wrong passwords or codes: 5 per account and 10 per address in 15 minutes, then 429
+(counted in Redis, failing closed); each is logged, and the fifth emails the admin. Each new session and
+two-factor setup is emailed to the admin's address. Every sign-in, failure and action goes into the
+moderation log with `actor` (`admin:<username>`, or `moderate.sh`) and the request's `ip` (migration
+011). An admin's own account can't be acted on from the backoffice. The gateway limits `/api/admin` to
+5 requests a second per address (bursts of 30). Its routes (all `Cache-Control: no-store`):
+
+| Method & path | Needs | Body / query | Response |
+|---|---|---|---|
+| GET `/api/admin/session` | admin | - | `{username, twoFactor, session: {expiresAt} \| null}` |
+| POST `/api/admin/two-factor/setup` | admin | `{password}` | `{secret, uri, expiresInSec}` (the setup waits 10 minutes); 409 once set up |
+| POST `/api/admin/two-factor` | admin | `{password, code}` | `{session, expiresAt}`: sets it up and opens a session |
+| POST `/api/admin/session` | admin | `{password, code}` | `{session, expiresAt}`; 403 wrong password or code; 409 no two-factor yet; 429 |
+| DELETE `/api/admin/session` | admin | header | 204 |
+| GET `/api/admin/overview` | session | `?days=7\|30\|90` | accounts (totals, new, signed in, signups per day), solves (solve's `GET /internal/admin/stats`: per day, events, how, daily challenge, reminders; null if solve doesn't answer), each service's `_info` |
+| GET `/api/admin/traffic` | session | `?days=` | `{configured: false}` without `CLOUDFLARE_ANALYTICS_TOKEN`, else Cloudflare's daily zone counts and Web Analytics' (days and top pages, referrers, countries, devices, browsers), cached 10 minutes |
+| GET `/api/admin/users` | session | `?q=&filter=all\|suspended\|private\|unconfirmed\|oauth&sort=new\|old\|login\|name&offset=` | 50 a page, emails masked, solve counts from solve's `POST /internal/admin/counts` |
+| GET `/api/admin/users/:id` | session | - | the account, its sign-in methods, its log, its solving (solve's `GET /internal/admin/users/:id`) |
+| GET `/api/admin/users/:id/email` | session | - | the full address (logged `view-email`) |
+| POST `/api/admin/users/:id/suspend` `unsuspend` `rename` `clear-profile` `remove-picture` `sign-out` | session | `{note?}` / `{to}` | `{user}`; 409 for an admin's account |
+| DELETE `/api/admin/users/:id/solves/:solveId` | session | - | solve's `DELETE /internal/admin/solves/:id?userId=&username=`: removed as its owner's delete would (`solve.deleted`, without `tz`, so stats keeps the one it has) |
+| GET `/api/admin/log` | session | `?limit=&before=&userId=` | the moderation log, newest first, with `actor` and `ip` |
+
 ### 9.7 wca (`/api/wca`) - values converted to ms (WCA centiseconds x 10); 333fm kept as moves (`unit:"moves"`, averages x100 in export -> divide); 333mbf excluded
 | Method & path | Response |
 |---|---|

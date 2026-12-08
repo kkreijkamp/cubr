@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { VapidDetails } from 'web-push';
 import type { RouteContext } from '../context.js';
+import { registerAdminRoutes } from './admin.js';
 import { registerImportExportRoutes } from './importExport.js';
 import { registerInternalRoutes } from './internal.js';
 import { registerPushRoutes } from './push.js';
@@ -29,5 +30,6 @@ export async function registerRoutes(app: FastifyInstance, ctx: RouteContext, va
   registerSolveRoutes(app, ctx);
   registerImportExportRoutes(app, ctx);
   registerInternalRoutes(app, ctx);
+  registerAdminRoutes(app, ctx);
   registerPushRoutes(app, ctx, vapid);
 }
